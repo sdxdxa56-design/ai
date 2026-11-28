@@ -16,11 +16,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 # ==========================================
 # 2. المتغيرات المدمجة (مفتاحك واسم آلتك)
 # ==========================================
-# مفتاح API الخاص بك (من الصورة السابقة)
+# مفتاح API الخاص بك
 INSTABOX_API_KEY = "ibk_j4ov7tnuse7frmpvtanbwqok6eimbfqofzdsai71fwxwk6pj1q"
 
-# ⚠️ تنبيه: ضع هنا معرف الآلة (ID) الذي يبدأ بحرف m_
-# إذا لم تجده، استخدم اسم الآلة كما هو موضح بالأسفل
+# اسم الآلة الذي يظهر في صورتك
 INSTABOX_MACHINE_ID = "agent-browser-w2na" 
 
 INSTABOX_API_URL = "https://api.instabox.sh"
@@ -63,24 +62,31 @@ async def dispatch_to_instabox(job_id: str, target: str):
     result = {}
     try:
         async with httpx.AsyncClient(timeout=3600) as client:
-            # محاولة إيقاظ الآلة (في حال كانت نائمة)
+            # 1. إيقاظ الآلة
             await client.post(
                 f"{INSTABOX_API_URL}/v1/machines/{INSTABOX_MACHINE_ID}/resume",
                 headers={"Authorization": f"Bearer {INSTABOX_API_KEY}"}
             )
             
-            # تنفيذ سكريبت الفحص scan.py داخل الآلة
+            # 2. تنفيذ السكريبت (لاحظ أن المسار أصبح scan.py مباشرة)
             exec_response = await client.post(
                 f"{INSTABOX_API_URL}/v1/machines/{INSTABOX_MACHINE_ID}/exec",
                 headers={"Authorization": f"Bearer {INSTABOX_API_KEY}"},
                 json={
-                    "cmd": f"python3 /workspace/scan.py --target '{target}' --job-id '{job_id}'",
+                    "cmd": f"python3 scan.py --target '{target}' --job-id '{job_id}'",
                     "timeout": 3600
                 }
             )
+            
+            # محاولة قراءة الـ JSON من مخرجات الآلة
+            try:
+                output_data = exec_response.json()
+            except:
+                output_data = {"raw_output": exec_response.text}
+
             result = {
                 "status_code": exec_response.status_code,
-                "output": exec_response.text
+                "data": output_data
             }
     except Exception as e:
         result = {"error": str(e)}
@@ -97,7 +103,7 @@ async def dispatch_to_instabox(job_id: str, target: str):
 # ==========================================
 @app.get("/")
 def read_root():
-    return {"message": "Vuln Orchestrator is running", "status": "ok"}
+    return {"message": "Vuln Orchestrator is running perfectly", "status": "ok"}
 
 @app.post("/scan")
 async def start_scan(request: ScanRequest, background_tasks: BackgroundTasks):
@@ -109,7 +115,7 @@ async def start_scan(request: ScanRequest, background_tasks: BackgroundTasks):
                 (job_id, request.target, "queued", datetime.now())
             )
     background_tasks.add_task(dispatch_to_instabox, job_id, request.target)
-    return {"job_id": job_id, "status": "queued", "message": "Scan request received"}
+    return {"job_id": job_id, "status": "queued", "message": "Scan started"}
 
 @app.get("/jobs")
 async def list_jobs():
