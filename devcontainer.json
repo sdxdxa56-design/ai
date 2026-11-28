@@ -1,0 +1,9 @@
+{
+  "name": "Vuln-Scanner-Env",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {}
+  },
+  "updateContentCommand": "sudo apt-get update && sudo apt-get install -y nmap && go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest && sudo ln -s /root/go/bin/nuclei /usr/local/bin/nuclei",
+  "postAttachCommand": "echo 'Environment Ready'"
+}
