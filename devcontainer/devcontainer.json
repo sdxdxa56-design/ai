@@ -1,4 +1,23 @@
 {
-  "name": "Python Scanner",
-  "image": "mcr.microsoft.com/devcontainers/python:3.11"
+  "name": "Vuln Scanner AI Environment",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.11"
+    },
+    "ghcr.io/pamelafox/ollama-feature/ollama:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "onCreateCommand": "sudo apt-get update && sudo apt-get install -y nmap && go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest && sudo mv /root/go/bin/nuclei /usr/local/bin/",
+  "postCreateCommand": "pip install -r requirements.txt",
+  "remoteUser": "vscode"
 }
