@@ -1,0 +1,32 @@
+name: Run Security Scan
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'أدخل اسم الموقع أو الـ IP (مثال: scanme.nmap.org)'
+        required: true
+        default: 'scanme.nmap.org'
+
+jobs:
+  scan_job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Tools (Nmap & Nuclei)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nmap
+          wget https://github.com/projectdiscovery/nuclei/releases/download/v3.1.10/nuclei_3.1.10_linux_amd64.zip
+          unzip nuclei_3.1.10_linux_amd64.zip
+          sudo mv nuclei /usr/local/bin/
+
+      - name: Run Scanner
+        run: |
+          python3 scan.py --target ${{ github.event.inputs.target }}
