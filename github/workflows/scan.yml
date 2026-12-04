@@ -1,32 +1,55 @@
-name: Run Security Scan
-on:
-  workflow_dispatch:
-    inputs:
-      target:
-        description: 'أدخل اسم الموقع أو الـ IP (مثال: scanme.nmap.org)'
-        required: true
-        default: 'scanme.nmap.org'
+import argparse
+import subprocess
+import json
+import sys
 
-jobs:
-  scan_job:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
+def run_command(cmd, timeout=600):
+    """تنفيذ أمر مع مهلة زمنية وإرجاع النتيجة"""
+    try:
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            encoding='utf-8',
+            errors='replace'
+        )
+        return result.stdout, result.stderr, result.returncode
+    except subprocess.TimeoutExpired:
+        return "", f"Command timed out after {timeout} seconds", -1
+    except Exception as e:
+        return "", str(e), -1
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", required=True, help="Target URL or IP")
+    args = parser.parse_args()
 
-      - name: Install Tools (Nmap & Nuclei)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y nmap
-          wget https://github.com/projectdiscovery/nuclei/releases/download/v3.1.10/nuclei_3.1.10_linux_amd64.zip
-          unzip nuclei_3.1.10_linux_amd64.zip
-          sudo mv nuclei /usr/local/bin/
+    print(f"[*] Starting scan for target: {args.target}")
+    
+    # 1. فحص المنافذ باستخدام Nmap
+    print("[*] Running Nmap...")
+    nmap_cmd = ["nmap", "-F", "-sV", args.target]
+    nmap_out, nmap_err, nmap_rc = run_command(nmap_cmd, timeout=300)
+    if nmap_rc != 0:
+        nmap_out = f"Nmap Error: {nmap_err}"
 
-      - name: Run Scanner
-        run: |
-          python3 scan.py --target ${{ github.event.inputs.target }}
+    # 2. فحص الثغرات باستخدام Nuclei
+    print("[*] Running Nuclei...")
+    nuclei_cmd = ["nuclei", "-u", args.target, "-silent", "-rl", "10", "-c", "10"]
+    nuclei_out, nuclei_err, nuclei_rc = run_command(nuclei_cmd, timeout=600)
+    if nuclei_rc != 0:
+        nuclei_out = f"Nuclei Error: {nuclei_err}"
+
+    # 3. تجميع النتائج
+    result = {
+        "target": args.target,
+        "nmap_results": nmap_out.strip(),
+        "nuclei_results": nuclei_out.strip() if nuclei_out else "No vulnerabilities found by Nuclei."
+    }
+    
+    print("\n--- SCAN COMPLETE ---")
+    print(json.dumps(result, indent=4, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()
