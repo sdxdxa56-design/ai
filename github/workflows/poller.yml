@@ -1,32 +1,23 @@
 name: Telegram Bot Poller
 on:
+  push:
   schedule:
-    - cron: '*/5 * * * *'   # يعمل كل 5 دقائق (الحد الأدنى في GitHub)
-  workflow_dispatch: {}      # يسمح لك بتشغيله يدوياً للتجربة
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
 
 jobs:
   poll:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Dependencies
-        run: pip install -r requirements.txt
-
-      # هذا الجزء هو "السر" لحفظ الـ offset بين كل تشغيل وآخر
-      - name: Restore Offset Cache
-        uses: actions/cache@v4
-        with:
-          path: offset.json
-          key: telegram-bot-offset
-
-      - name: Run Bot Poller
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-        run: python bot_poller.py
+    - name: Checkout Code
+      uses: actions/checkout@v4
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    - name: Install Dependencies
+      run: pip install requests
+    - name: Run Bot Poller
+      env:
+        BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+      run: python bot_poller.py
