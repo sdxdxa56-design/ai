@@ -1,0 +1,1 @@
+[{"instruction": "افحص المنافذ المفتوحة في 10.0.4.1", "output": "{\"thought\": \"سأستخدم nmap\", \"command\": \"nmap -F 10.0.4.1\"}"}, {"instruction": "وجدت منفذ 80 مفتوح", "output": "{\"thought\": \"سأستخدم nikto\", \"command\": \"nikto -h http://target\"}"}, {"instruction": "مرحبا", "output": "{\"thought\": \"أهلاً بك\", \"command\": \"لا يوجد\"}"}]
